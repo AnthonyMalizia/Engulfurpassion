@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EngulfUrPassion</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101010;color:white;font-family:Arial,sans-serif;margin:0;padding:20px}
+main{max-width:600px;margin:auto}
+h1,h2{color:#ff713e}
+header{text-align:center;padding:15px}
+section{background:#1c1c1c;padding:20px;border-radius:18px;margin-bottom:16px}
+select,button{width:100%;padding:15px;margin:8px 0 16px;border-radius:10px;font-size:16px}
+select{background:#303030;color:white;border:1px solid #555}
+button{background:#d94e22;color:white;border:0;font-weight:bold;cursor:pointer}
+#clock{font-size:60px;text-align:center;margin:20px}
+a{color:#ff713e}
+.motto{color:#ff713e;font-style:italic;font-family:Georgia}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div style="font-size:50px">🔥🎹</div>
+<h1>EngulfUrPassion</h1>
+<p>Your Personal Piano Coach</p>
+<p class="motto">Run your own race.</p>
+</header>
+<section>
+<h2>Build your routine</h2>
+<label>Skill level</label>
+<select id="level">
+<option>Beginner</option>
+<option>Intermediate</option>
+<option>Advanced</option>
+</select>
+<label>Practice duration</label>
+<select id="duration">
+<option value="5">5 minutes</option>
+<option value="15">15 minutes</option>
+<option value="30">30 minutes</option>
+<option value="60">60 minutes</option>
+</select>
+<label>Practice goal</label>
+<select id="goal">
+<option>Master difficult passages</option>
+<option>Improve technique</option>
+<option>Memorization</option>
+<option>Sight-reading</option>
+<option>Reignite my passion</option>
+</select>
+<button onclick="build()">Build my routine</button>
+</section>
+<section id="practice" hidden>
+<p id="step"></p>
+<h2 id="exercise"></h2>
+<p id="instructions"></p>
+<div id="clock">00:00</div>
+<button id="start" onclick="toggle()">Start practice</button>
+<button id="next" onclick="advance()">Next exercise</button>
+<button onclick="build()">Restart routine</button>
+</section>
+<section>
+<h2>🔥 Your progress</h2>
+<p>Completed sessions: <span id="count">0</span></p>
+<p>Daily streak: <span id="streak">0</span> days</p>
+</section>
+<section>
+<h2>Practice techniques</h2>
+<p><b>Slow practice:</b> Build accuracy before speed.</p>
+<p><b>Section practice:</b> Isolate difficult passages.</p>
+<p><b>Memorization:</b> Practice from the ending backward.</p>
+<p><b>Pedal-free practice:</b> Listen carefully to every note.</p>
+</section>
+<section style="text-align:center">
+<h2>The Piano Practice Bible</h2>
+<p>By Anthony Malizia</p>
+<a href="https://a.co/d/0ap4QJ28">Discover the book on Amazon</a>
+<p class="motto">Progress, not perfection.</p>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let steps=[],i=0,left=0,timer=null,end=0,done=false;
+let progress={count:0,streak:0,last:""};
+try{progress=JSON.parse(localStorage.getItem("epProgress"))||progress}catch(e){}
+function stats(){
+el("count").textContent=progress.count;
+el("streak").textContent=progress.streak;
+}
+stats();
+function stop(){
+clearInterval(timer);
+timer=null;
+}
+function build(){
+stop();
+let m=Number(el("duration").value);
+let a=Math.max(1,Math.floor(m*.2));
+let b=Math.floor(m*.6);
+let g=el("goal").value;
+let tips={
+"Master difficult passages":"Isolate difficult measures and repeat slowly. Connect each section when accurate.",
+"Improve technique":"Practice even tone, relaxed hands and controlled movement.",
+"Memorization":"Practice small sections beginning from the ending.",
+"Sight-reading":"Read unfamiliar music slowly. Keep your eyes on the score.",
+"Reignite my passion":"Play music you love without worrying about perfection."
+};
+steps=[
+["Warm up",a*60,el("level").value==="Beginner"?"Gentle five-finger exercises.":"Slow scales and controlled finger exercises."],
+[g,b*60,tips[g]],
+["Finish strong",(m-a-b)*60,"Play through your section and reflect on your progress."]
+];
+i=0;
+el("practice").hidden=false;
+show();
+el("practice").scrollIntoView({behavior:"smooth"});
+}
+function paint(){
+el("clock").textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+}
+function show(){
+stop();
+done=false;
+left=steps[i][1];
+el("step").textContent="Exercise "+(i+1)+" of "+steps.length;
+el("exercise").textContent=steps[i][0];
+el("instructions").textContent=steps[i][2];
+el("start").disabled=false;
+el("next").disabled=false;
+el("start").textContent="Start practice";
+el("next").textContent=i===steps.length-1?"Complete session":"Next exercise";
+paint();
+}
+function toggle(){
+if(done)return;
+if(timer){
+left=Math.max(0,Math.ceil((end-Date.now())/1000));
+stop();
+paint();
+el("start").textContent="Resume practice";
+return;
+}
+end=Date.now()+left*1000;
+el("start").textContent="Pause practice";
+timer=setInterval(()=>{
+left=Math.max(0,Math.ceil((end-Date.now())/1000));
+paint();
+if(left===0)advance();
+},200);
+}
+function advance(){
+stop();
+if(done)return;
+if(i<steps.length-1){
+i++;
+show();
+return;
+}
+done=true;
+left=0;
+paint();
+el("step").textContent="Session complete";
+el("exercise").textContent="🔥 Great work!";
+el("instructions").textContent="Every practice session brings you closer to your goals.";
+el("start").textContent="Completed";
+el("start").disabled=true;
+el("next").disabled=true;
+let today=new Date().toDateString();
+let yesterday=new Date();
+yesterday.setDate(yesterday.getDate()-1);
+progress.count++;
+if(progress.last!==today){
+progress.streak=progress.last===yesterday.toDateString()?progress.streak+1:1;
+progress.last=today;
+}
+try{localStorage.setItem("epProgress",JSON.stringify(progress))}catch(e){}
+stats();
+}
+</script>
+</body>
+</html>
