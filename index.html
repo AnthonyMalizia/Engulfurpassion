@@ -9,3 +9,98 @@ const $=id=>document.getElementById(id),read=(k,d)=>{try{return JSON.parse(local
   <h3>Run your own race. Progress, not perfection.</h3>
   <button onclick="document.getElementById('welcome-screen').remove()" style="background:#e65b24;color:white;padding:16px 25px;border:0;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">ENTER MY PRACTICE STUDIO</button>
 </div>
+
+<script>
+(()=>{
+const academy=document.createElement('section');
+academy.innerHTML=`
+<h2>🔥 Practice Academy</h2>
+<button id="paOpen">Open Practice Academy</button>
+<div id="paLesson" hidden>
+<h3>01. Ignite Your Fingers</h3>
+<p>Beginner • 5 minutes</p>
+<p>C D E F G F E D C</p>
+<p>Right hand: 1 2 3 4 5 4 3 2 1</p>
+<p>Keep your wrist relaxed. Accuracy before speed.</p>
+<div id="paKeys" style="display:flex;gap:4px"></div>
+<p id="paFeedback">Start with C.</p>
+<button id="paReset">Restart exercise</button>
+<label>Tempo: <span id="paTempo">60</span> BPM
+<input id="paBpm" type="range" min="40" max="120" step="5" value="60">
+</label>
+<button id="paMetro">Start metronome</button>
+</div>`;
+const header=document.querySelector('header');
+if(header)header.after(academy);
+else document.body.append(academy);
+const q=id=>document.getElementById(id);
+const notes=['C','D','E','F','G','F','E','D','C'];
+const names=['C','D','E','F','G'];
+const frequencies=[261.63,293.66,329.63,349.23,392];
+let pos=0,audio,timer=null;
+async function unlock(){
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+await audio.resume();
+}
+function sound(f,d=.35){
+const o=audio.createOscillator();
+const g=audio.createGain();
+o.type='triangle';
+o.frequency.value=f;
+g.gain.setValueAtTime(.15,audio.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+o.connect(g);
+g.connect(audio.destination);
+o.start();
+o.stop(audio.currentTime+d);
+}
+function paint(){
+q('paFeedback').textContent=pos===notes.length?'🔥 Exercise complete!':'Next note: '+notes[pos];
+q('paKeys').querySelectorAll('button').forEach(b=>{
+b.style.background=b.textContent===notes[pos]?'#ffb34d':'white';
+});
+}
+names.forEach((n,i)=>{
+const b=document.createElement('button');
+b.textContent=n;
+b.style.cssText='flex:1;min-width:0;height:110px;background:white;color:black;padding:0;border:1px solid gray';
+b.onclick=async()=>{
+try{await unlock();sound(frequencies[i]);}catch{}
+if(pos===notes.length)return;
+if(n===notes[pos]){pos++;paint();}
+else q('paFeedback').textContent='Try '+notes[pos]+' again.';
+};
+q('paKeys').append(b);
+});
+paint();
+function stop(){
+clearInterval(timer);
+timer=null;
+q('paMetro').textContent='Start metronome';
+}
+function start(){
+clearInterval(timer);
+sound(880,.06);
+timer=setInterval(()=>sound(880,.06),60000/Number(q('paBpm').value));
+q('paMetro').textContent='Stop metronome';
+}
+q('paOpen').onclick=()=>{
+q('paLesson').hidden=!q('paLesson').hidden;
+q('paOpen').textContent=q('paLesson').hidden?'Open Practice Academy':'Close Practice Academy';
+if(q('paLesson').hidden)stop();
+};
+q('paReset').onclick=()=>{pos=0;paint();};
+q('paBpm').oninput=()=>{
+q('paTempo').textContent=q('paBpm').value;
+if(timer)start();
+};
+q('paMetro').onclick=async()=>{
+if(timer){stop();return;}
+try{await unlock();start();}
+catch{q('paFeedback').textContent='Audio unavailable. Try again.';}
+};
+document.addEventListener('visibilitychange',()=>{
+if(document.hidden)stop();
+});
+})();
+</script>
