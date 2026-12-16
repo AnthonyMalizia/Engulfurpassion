@@ -189,3 +189,145 @@ if(document.hidden)stop();
   });
 })();
 </script>
+
+<script>
+(() => {
+  const panel = document.createElement('section');
+  panel.innerHTML = `
+    <h2>🔥 Master Your Piece</h2>
+    <details>
+      <summary>Open your personal practice planner</summary>
+      <p>Break your music into manageable sections. Master each section before putting everything together.</p>
+
+      <label>Composition name</label>
+      <input id="eupPieceName" placeholder="Enter your composition">
+
+      <label>Section or difficult passage</label>
+      <input id="eupSectionName" placeholder="Example: Measures 12-24">
+
+      <button id="eupAddSection">Add practice section</button>
+
+      <div id="eupSectionList"></div>
+
+      <h3>Mastery Progress</h3>
+      <progress id="eupMasterProgress" value="0" max="100" style="width:100%;accent-color:#ff713e"></progress>
+      <p id="eupMasterPercent">0% mastered</p>
+
+      <h3>Recommended Practice Strategy</h3>
+      <p>1. Identify your difficult passages.</p>
+      <p>2. Apply the Mud Technique.</p>
+      <p>3. Practice using the Quarter Note Method.</p>
+      <p>4. Memorize sections starting from the ending.</p>
+      <p>5. Connect your sections and practice the entire piece.</p>
+
+      <p id="eupSaveStatus"></p>
+      <button id="eupResetPiece">Start a new piece</button>
+      <p>Run your own race. Progress, not perfection.</p>
+    </details>
+  `;
+
+  const signature = document.getElementById('eupMudStart');
+  if (signature && signature.closest('section')) {
+    signature.closest('section').after(panel);
+  } else {
+    document.body.append(panel);
+  }
+
+  const get = id => document.getElementById(id);
+  const storageKey = 'eupMasterPieceV1';
+  let data = {name:'', sections:[]};
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved && Array.isArray(saved.sections)) data = saved;
+  } catch(e) {}
+
+  get('eupPieceName').value = data.name;
+
+  function save() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+      get('eupSaveStatus').textContent = 'Progress saved on this device.';
+    } catch(e) {
+      get('eupSaveStatus').textContent = 'Unable to save progress.';
+    }
+  }
+
+  function render() {
+    const list = get('eupSectionList');
+    list.replaceChildren();
+
+    data.sections.forEach((section, index) => {
+      const item = document.createElement('div');
+      item.style.cssText = 'padding:12px;margin:10px 0;border:1px solid #555;border-radius:10px;';
+
+      const label = document.createElement('label');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = section.done;
+      check.style.cssText = 'width:auto;margin-right:10px;';
+
+      label.append(check, document.createTextNode(section.name));
+      item.append(label);
+
+      check.onchange = () => {
+        section.done = check.checked;
+        save();
+        render();
+      };
+
+      const remove = document.createElement('button');
+      remove.textContent = 'Remove section';
+      remove.onclick = () => {
+        if (!confirm('Remove this practice section?')) return;
+        data.sections.splice(index, 1);
+        save();
+        render();
+      };
+
+      item.append(remove);
+      list.append(item);
+    });
+
+    const completed = data.sections.filter(s => s.done).length;
+    const percent = data.sections.length
+      ? Math.round(completed / data.sections.length * 100)
+      : 0;
+
+    get('eupMasterProgress').value = percent;
+    get('eupMasterPercent').textContent =
+      percent + '% mastered (' + completed + '/' +
+      data.sections.length + ' sections)';
+
+    if (percent === 100) {
+      get('eupMasterPercent').textContent +=
+        ' - Excellent work! Now connect your sections.';
+    }
+  }
+
+  get('eupPieceName').oninput = () => {
+    data.name = get('eupPieceName').value;
+    save();
+  };
+
+  get('eupAddSection').onclick = () => {
+    const name = get('eupSectionName').value.trim();
+    if (!name) return;
+    data.sections.push({name, done:false});
+    get('eupSectionName').value = '';
+    save();
+    render();
+  };
+
+  get('eupResetPiece').onclick = () => {
+    if (!confirm('Start over and erase this piece and its progress?')) return;
+    data = {name:'', sections:[]};
+    get('eupPieceName').value = '';
+    get('eupSectionName').value = '';
+    save();
+    render();
+  };
+
+  render();
+})();
+</script>
