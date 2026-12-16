@@ -434,3 +434,123 @@ if(document.hidden)stop();
   get('eupGuideClose').onclick = close;
 })();
 </script>
+
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const page = get('eupGuidePage');
+  const title = get('eupGuideTitle');
+
+  if (!page || !title) return;
+
+  const exercise = document.createElement('div');
+  exercise.style.cssText =
+    'margin:18px 0;padding:15px;border:1px solid #ff713e;border-radius:12px;';
+
+  get('eupGuideText').after(exercise);
+
+  let moved = null;
+  let marker = null;
+
+  function restore() {
+    const mud = get('eupMudStart');
+
+    if (mud && mud.textContent === 'Stop practice') {
+      mud.click();
+    }
+
+    if (moved && marker) {
+      marker.replaceWith(moved);
+    }
+
+    moved = null;
+    marker = null;
+    exercise.replaceChildren();
+  }
+
+  function attach(id) {
+    const target = get(id);
+    const details = target && target.closest('details');
+
+    if (!details) {
+      exercise.textContent = 'Practice tool unavailable.';
+      return;
+    }
+
+    marker = document.createComment('Practice tool');
+    details.before(marker);
+    moved = details;
+    details.open = true;
+    exercise.append(details);
+  }
+
+  function update() {
+    restore();
+    exercise.hidden = true;
+
+    if (page.hidden) return;
+
+    const lesson = title.textContent;
+
+    if (lesson === 'The Mud Technique') {
+      exercise.hidden = false;
+      attach('eupMudStart');
+    }
+
+    if (lesson === 'The Quarter Note Method') {
+      exercise.hidden = false;
+      attach('eupQuarterAdd');
+    }
+
+    if (lesson === 'Master Your Piece') {
+      exercise.hidden = false;
+      attach('eupPieceName');
+    }
+
+    if (lesson === 'Memorization Method') {
+      exercise.hidden = false;
+      exercise.innerHTML = `
+        <h3>Practice at your piano</h3>
+        <p>Complete each step before moving forward.</p>
+
+        <p><label>
+          <input type="checkbox" style="width:auto">
+          Play the final measure from memory.
+        </label></p>
+
+        <p><label>
+          <input type="checkbox" style="width:auto">
+          Add the preceding measure.
+        </label></p>
+
+        <p><label>
+          <input type="checkbox" style="width:auto">
+          Play both measures without looking at the music.
+        </label></p>
+
+        <p><label>
+          <input type="checkbox" style="width:auto">
+          Repeat until confident.
+        </label></p>
+
+        <p>Continue adding earlier measures.</p>
+      `;
+    }
+  }
+
+  const observer = new MutationObserver(update);
+
+  observer.observe(title, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+
+  observer.observe(page, {
+    attributes: true,
+    attributeFilter: ['hidden']
+  });
+
+  update();
+})();
+</script>
