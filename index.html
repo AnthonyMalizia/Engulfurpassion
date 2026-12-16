@@ -104,3 +104,88 @@ if(document.hidden)stop();
 });
 })();
 </script>
+
+<script>
+(() => {
+  const panel = document.createElement('section');
+  panel.innerHTML = `
+    <h2>🔥 Signature Practice Methods</h2>
+
+    <details>
+      <summary>Mud Technique</summary>
+      <p>Imagine moving your fingers through thick mud. Play extremely slowly and deliberately, allowing every movement to become familiar.</p>
+      <p>Keep your hands relaxed. Focus on accuracy and muscle memory, not speed.</p>
+      <label>Practice tempo:
+        <select id="eupMudTempo">
+          <option value="20">20 BPM</option>
+          <option value="30">30 BPM</option>
+          <option value="40">40 BPM</option>
+        </select>
+      </label>
+      <h2 id="eupMudBeat">Ready</h2>
+      <button id="eupMudStart">Start guided practice</button>
+    </details>
+
+    <details>
+      <summary>Quarter Note Method</summary>
+      <p>Practice your piece slowly, treating successive notes as steady quarter-note beats.</p>
+      <p>Begin with small sections. Eventually, work through the entire piece several times using this method.</p>
+      <p>Completed full-piece repetitions:
+        <strong id="eupQuarterCount">0</strong>
+      </p>
+      <button id="eupQuarterAdd">Complete repetition</button>
+      <button id="eupQuarterReset">Reset</button>
+    </details>
+
+    <p>Run your own race. Progress, not perfection.</p>
+  `;
+
+  const academy = document.getElementById('paOpen');
+  if (academy && academy.closest('section')) {
+    academy.closest('section').after(panel);
+  } else {
+    document.body.append(panel);
+  }
+
+  const get = id => document.getElementById(id);
+  let timer = null;
+  let beat = 0;
+  let count = 0;
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    get('eupMudBeat').textContent = 'Ready';
+    get('eupMudStart').textContent = 'Start guided practice';
+  }
+
+  get('eupMudStart').onclick = () => {
+    if (timer !== null) {
+      stop();
+      return;
+    }
+    beat = 1;
+    get('eupMudBeat').textContent = 'Beat 1';
+    get('eupMudStart').textContent = 'Stop practice';
+    timer = setInterval(() => {
+      beat = beat % 4 + 1;
+      get('eupMudBeat').textContent = 'Beat ' + beat;
+    }, 60000 / Number(get('eupMudTempo').value));
+  };
+
+  get('eupMudTempo').onchange = stop;
+
+  get('eupQuarterAdd').onclick = () => {
+    get('eupQuarterCount').textContent = ++count;
+  };
+
+  get('eupQuarterReset').onclick = () => {
+    count = 0;
+    get('eupQuarterCount').textContent = count;
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+  });
+})();
+</script>
