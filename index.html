@@ -45,17 +45,11 @@ await audio.resume();
 
 function sound(f,d=.35){
   const t = audio.currentTime;
-
-  const master = audio.createGain();
-  master.gain.value = 0.65;
-  master.connect(audio.destination);
-
   const isMetro = d <= .06;
-  const duration = isMetro ? d : 1.2;
-
+  const duration = isMetro ? d : 1.8;
   const harmonics = isMetro
     ? [1]
-    : [1, 0.48, 0.25, 0.12, 0.06];
+    : [1, 0.65, 0.38, 0.20, 0.10, 0.05];
 
   harmonics.forEach((strength,i)=>{
     const o = audio.createOscillator();
@@ -64,27 +58,26 @@ function sound(f,d=.35){
     o.type = 'sine';
     o.frequency.value = f * (i+1);
 
-    const volume = strength * 0.22;
-
     g.gain.setValueAtTime(0.0001,t);
     g.gain.exponentialRampToValueAtTime(
-      volume,t+0.008
+      strength * 0.13,t+0.003
     );
     g.gain.exponentialRampToValueAtTime(
-      0.0001,t+duration/(1+i*0.25)
+      strength * 0.035,t+duration*0.25/(1+i)
+    );
+    g.gain.exponentialRampToValueAtTime(
+      0.0001,t+duration/(1+i*0.3)
     );
 
     o.connect(g);
-    g.connect(master);
-
+    g.connect(audio.destination);
     o.start(t);
     o.stop(t+duration);
   });
-
-  setTimeout(()=>{
-    master.disconnect();
-  },duration*1000+100);
 }
+
+
+    
 
 function paint(){
 q('paFeedback').textContent=pos===notes.length?'🔥 Exercise complete!':'Next note: '+notes[pos];
