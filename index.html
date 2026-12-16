@@ -554,3 +554,137 @@ if(document.hidden)stop();
   update();
 })();
 </script>
+
+
+<script>
+(() => {
+  const lesson = document.getElementById('paLesson');
+  if (!lesson || document.getElementById('igniteTraining')) return;
+
+  const panel = document.createElement('div');
+  panel.id = 'igniteTraining';
+
+  panel.innerHTML = `
+    <h3>🔥 Ignite Your Fingers Training</h3>
+    <p>Develop coordination, muscle memory,
+    accuracy and finger control.</p>
+
+    <p><strong>Practice on your actual piano.
+    Use this app as your personal coach.</strong></p>
+
+    <label>Choose your skill level</label>
+    <select id="igniteLevel">
+      <option value="0">Beginner</option>
+      <option value="1">Intermediate</option>
+      <option value="2">Advanced</option>
+    </select>
+
+    <div id="igniteInstructions"></div>
+
+    <h4>Repetition Tracker</h4>
+    <p id="igniteCount">0 / 5 repetitions</p>
+    <progress id="igniteProgress"
+      value="0" max="5" style="width:100%">
+    </progress>
+
+    <button id="igniteComplete">
+      Complete One Repetition
+    </button>
+
+    <button id="igniteReset">
+      Reset Repetitions
+    </button>
+
+    <p id="igniteFeedback"></p>
+    <hr>
+    <h4>Interactive Keyboard Warm-Up</h4>
+    <p>Use the keyboard below to practice
+    the beginner note pattern.</p>
+  `;
+
+  lesson.prepend(panel);
+
+  const get = id => document.getElementById(id);
+
+  const exercises = [
+    `
+    <h3>Beginner: Five-Finger Control</h3>
+    <p>Purpose: Develop basic coordination.</p>
+    <p>Notes: C D E F G F E D C</p>
+    <p>Right hand: 1 2 3 4 5 4 3 2 1</p>
+    <p>Left hand: 5 4 3 2 1 2 3 4 5</p>
+    <p>Suggested tempo: 40 BPM.</p>
+    <p>Practice each hand separately,
+    then try both hands together.</p>
+    `,
+    `
+    <h3>Intermediate: Scale Control</h3>
+    <p>Purpose: Develop smooth thumb crossings.</p>
+    <p>Notes: C D E F G A B C B A G F E D C</p>
+    <p>Right hand: 1 2 3 1 2 3 4 5
+    4 3 2 1 3 2 1</p>
+    <p>Left hand: 5 4 3 2 1 3 2 1
+    2 3 1 2 3 4 5</p>
+    <p>Suggested tempo: 50 BPM.</p>
+    <p>Practice hands separately before
+    playing both hands together.</p>
+    `,
+    `
+    <h3>Advanced: Finger Independence</h3>
+    <p>Purpose: Improve precision and control.</p>
+    <p>Notes: C E D F E G F D E C</p>
+    <p>Right hand: 1 3 2 4 3 5 4 2 3 1</p>
+    <p>Left hand: 5 3 4 2 3 1 2 4 3 5</p>
+    <p>Suggested tempo: 60 BPM.</p>
+    <p>Play one hand legato and the other
+    staccato. Then reverse the articulation.</p>
+    `
+  ];
+
+  let count = 0;
+
+  function render() {
+    get('igniteInstructions').innerHTML =
+      exercises[Number(get('igniteLevel').value)] +
+      `<h4>The Mud Technique</h4>
+      <p>Imagine moving your fingers slowly
+      through mud. Focus on every movement
+      while keeping your hands relaxed.</p>
+      <p>Use the metronome below.
+      Complete five accurate repetitions
+      before increasing your speed.</p>`;
+  }
+
+  function update() {
+    get('igniteCount').textContent =
+      count + ' / 5 repetitions';
+
+    get('igniteProgress').value = count;
+
+    get('igniteFeedback').textContent =
+      count >= 5
+      ? 'Excellent! If your playing is relaxed and accurate, increase your tempo slightly.'
+      : 'Accuracy before speed. Run your own race.';
+  }
+
+  get('igniteLevel').onchange = () => {
+    count = 0;
+    render();
+    update();
+  };
+
+  get('igniteComplete').onclick = () => {
+    if (count < 5) count++;
+    update();
+  };
+
+  get('igniteReset').onclick = () => {
+    count = 0;
+    update();
+  };
+
+  render();
+  update();
+})();
+</script>
+
