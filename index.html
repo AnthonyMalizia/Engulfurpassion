@@ -331,3 +331,106 @@ if(document.hidden)stop();
   render();
 })();
 </script>
+
+<script>
+(() => {
+  const guide = document.createElement('section');
+  guide.innerHTML = `
+    <h2>🔥 Start Here</h2>
+    <p>Welcome to your personal piano practice coach.</p>
+    <button id="eupGuideOpen">Begin Your Learning Journey</button>
+
+    <div id="eupGuidePage" hidden>
+      <p id="eupGuideNumber"></p>
+      <h2 id="eupGuideTitle"></h2>
+      <div id="eupGuideText"></div>
+      <button id="eupGuideNext">Next Step</button>
+      <button id="eupGuideBack">Previous Step</button>
+      <button id="eupGuideClose">Return to Home</button>
+    </div>
+  `;
+
+  const header = document.querySelector('header');
+  if (header) header.after(guide);
+  else document.body.prepend(guide);
+
+  const get = id => document.getElementById(id);
+
+  const lessons = [
+    {
+      title: 'Welcome to EngulfUrPassion',
+      text: '<p>Sit at your piano with your sheet music and open this app beside you.</p><p>You do not need to play fast. Your goal is accuracy, confidence and control.</p><p>Follow each lesson at your own pace.</p>'
+    },
+    {
+      title: 'Prepare Your Music',
+      text: '<p>Choose a piece you are learning.</p><p>Find a passage that gives you difficulty. Start with just one or two measures.</p><p>Identify the correct notes and fingering before continuing.</p>'
+    },
+    {
+      title: 'The Mud Technique',
+      text: '<p>Imagine your fingers moving through thick mud.</p><p>Play each note extremely slowly and deliberately. Keep your hands relaxed.</p><p>Repeat the passage until the movements feel familiar and accurate.</p><p>Use the Mud Technique visual beat guide under Signature Practice Methods.</p>'
+    },
+    {
+      title: 'The Quarter Note Method',
+      text: '<p>Temporarily treat each successive note or chord as a quarter note, regardless of its original duration.</p><p>Play slowly and evenly using consistent fingering.</p><p>Begin with small sections. Eventually practice the entire piece several times using this method.</p><p>Then return to the original written rhythm.</p>'
+    },
+    {
+      title: 'Memorization Method',
+      text: '<p>Begin with the final measure of your piece.</p><p>Practice it until you can play it confidently from memory.</p><p>Add the preceding measure and play through to the ending.</p><p>Continue working backwards, while always playing each passage forwards.</p>'
+    },
+    {
+      title: 'Master Your Piece',
+      text: '<p>Open Master Your Piece from the home screen.</p><p>Enter your composition name and add your practice sections.</p><p>Apply the techniques you have learned.</p><p>Mark sections as mastered when you can play them confidently in their original rhythm.</p><p>Run your own race. Progress, not perfection.</p>'
+    }
+  ];
+
+  let step = 0;
+
+  function show() {
+    get('eupGuideNumber').textContent =
+      'Lesson ' + (step + 1) + ' of ' + lessons.length;
+
+    get('eupGuideTitle').textContent =
+      lessons[step].title;
+
+    get('eupGuideText').innerHTML =
+      lessons[step].text;
+
+    get('eupGuideBack').disabled = step === 0;
+
+    get('eupGuideNext').textContent =
+      step === lessons.length - 1
+        ? 'Finish and Return Home'
+        : 'Next Step';
+  }
+
+  function close() {
+    get('eupGuidePage').hidden = true;
+    get('eupGuideOpen').hidden = false;
+  }
+
+  get('eupGuideOpen').onclick = () => {
+    step = 0;
+    get('eupGuidePage').hidden = false;
+    get('eupGuideOpen').hidden = true;
+    show();
+  };
+
+  get('eupGuideNext').onclick = () => {
+    if (step < lessons.length - 1) {
+      step++;
+      show();
+    } else {
+      close();
+    }
+  };
+
+  get('eupGuideBack').onclick = () => {
+    if (step > 0) {
+      step--;
+      show();
+    }
+  };
+
+  get('eupGuideClose').onclick = close;
+})();
+</script>
