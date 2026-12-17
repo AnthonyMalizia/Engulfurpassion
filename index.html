@@ -16,6 +16,71 @@ const $=id=>document.getElementById(id),read=(k,d)=>{try{return JSON.parse(local
   <p style="font-size:12px;">The Ascending Resolve — Coming Soon</p>
 </div>  <button onclick="document.getElementById('welcome-screen').remove()" style="background:#e65b24;color:white;padding:16px 25px;border:0;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">ENTER MY PRACTICE STUDIO</button>
 </div>
+<style>
+#welcome-screen {
+  overflow: hidden;
+  isolation: isolate;
+  background: #080403 !important;
+}
+
+#welcome-screen::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 25% 85%, #ff4500aa, transparent 45%),
+    radial-gradient(ellipse at 75% 90%, #ff990088, transparent 40%);
+  animation: cinematicFire 6s ease-in-out infinite alternate;
+}
+
+#welcome-screen h1 {
+  color: #ffd080 !important;
+  text-shadow: 0 0 25px #ff5500;
+  animation: cinematicReveal 2s ease-out;
+}
+
+@keyframes cinematicFire {
+  from { transform: scale(1) translateY(5%); }
+  to { transform: scale(1.2) translateY(-8%); }
+}
+
+@keyframes cinematicReveal {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #welcome-screen::before,
+  #welcome-screen h1 {
+    animation: none;
+  }
+}
+#welcome-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, #ffcc66 1px, transparent 2px),
+    radial-gradient(circle, #ff6600 2px, transparent 3px);
+  background-size: 97px 137px, 173px 211px;
+  animation: risingEmbers 12s linear infinite;
+  opacity: 0.65;
+}
+
+@keyframes risingEmbers {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 97px -274px, -173px -422px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #welcome-screen::after {
+    animation: none;
+  }
+}</style>
 <script>
 (() => {
   const music = document.getElementById('welcomeMusic');
