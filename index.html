@@ -156,24 +156,61 @@ function sound(f,d=.35){
 
     
 
+const keyboard = q('paKeys');
+keyboard.style.cssText =
+  'display:flex;position:relative;gap:0;height:140px;width:100%';
+
 function paint(){
-q('paFeedback').textContent=pos===notes.length?'🔥 Exercise complete!':'Next note: '+notes[pos];
-q('paKeys').querySelectorAll('button').forEach(b=>{
-b.style.background=b.textContent===notes[pos]?'#ffb34d':'white';
-});
+  q('paFeedback').textContent =
+    pos===notes.length
+    ? '🔥 Exercise complete!'
+    : 'Next note: '+notes[pos];
+
+  keyboard.querySelectorAll('button').forEach(b=>{
+    b.style.background =
+      b.dataset.note===notes[pos]
+      ? '#ffb34d'
+      : b.dataset.black==='yes'
+      ? '#171717'
+      : 'white';
+  });
 }
+
+function addKey(n,f,black=false,left=0){
+  const b=document.createElement('button');
+  b.textContent=n;
+  b.dataset.note=n;
+  b.dataset.black=black?'yes':'no';
+
+  b.style.cssText=black
+    ? `position:absolute;left:${left}%;width:7.5%;height:60%;top:0;transform:translateX(-50%);z-index:2;background:#171717;color:white;padding:0;border:1px solid #555;border-radius:0 0 5px 5px;font-size:11px;margin:0`
+    : 'flex:1;min-width:0;height:140px;background:white;color:black;padding:85px 0 0;border:1px solid gray;border-radius:0 0 6px 6px;margin:0';
+
+  b.onclick=async()=>{
+    try{await unlock();sound(f);}catch{}
+    if(pos===notes.length)return;
+    if(n===notes[pos]){
+      pos++;
+      paint();
+    }else{
+      q('paFeedback').textContent=
+        'Try '+notes[pos]+' again.';
+    }
+  };
+
+  keyboard.append(b);
+}
+
 names.forEach((n,i)=>{
-const b=document.createElement('button');
-b.textContent=n;
-b.style.cssText='flex:1;min-width:0;height:110px;background:white;color:black;padding:0;border:1px solid gray';
-b.onclick=async()=>{
-try{await unlock();sound(frequencies[i]);}catch{}
-if(pos===notes.length)return;
-if(n===notes[pos]){pos++;paint();}
-else q('paFeedback').textContent='Try '+notes[pos]+' again.';
-};
-q('paKeys').append(b);
+  addKey(n,frequencies[i]);
 });
+
+addKey('C♯',277.18,true,12.5);
+addKey('D♯',311.13,true,25);
+addKey('F♯',369.99,true,50);
+addKey('G♯',415.30,true,62.5);
+addKey('A♯',466.16,true,75);
+
 paint();
 function stop(){
 clearInterval(timer);
