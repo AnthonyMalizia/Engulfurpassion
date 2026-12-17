@@ -202,6 +202,19 @@ function addKey(n,f,black=false,left=0){
     : 'flex:1;min-width:0;height:140px;background:white;color:black;padding:85px 0 0;border:1px solid gray;border-radius:0 0 6px 6px;margin:0';
 
   b.onclick=async()=>{
+    b.animate([
+  {
+    backgroundColor: '#ffb300',
+    boxShadow: '0 0 25px #ff4500, inset 0 0 15px #ffd700'
+  },
+  {
+    backgroundColor: black ? '#171717' : '#ffffff',
+    boxShadow: '0 0 0 transparent'
+  }
+], {
+  duration: 350,
+  easing: 'ease-out'
+});
     try{await unlock();sound(f);}catch{}
     if(freePlay)return;
     if(pos===notes.length)return;
