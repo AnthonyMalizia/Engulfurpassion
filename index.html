@@ -223,21 +223,47 @@ modeButton.onclick = () => {
     : '🎹 Switch to Free Play';
   paint();
 };
-  
- function paint(){
-  q('paFeedback').textContent = freePlay
-    ? '🎹 Free Play — Explore and enjoy!'
-    : pos===notes.length
+  let chordMode = false;
+let chordNotes = ['C','E','G'];
+let playedChord = new Set();
+
+const chordButton = document.createElement('button');
+chordButton.textContent = '🎹 Chord Training';
+keyboard.before(chordButton);
+
+chordButton.onclick = () => {
+  chordMode = !chordMode;
+  playedChord.clear();
+  chordButton.textContent = chordMode
+    ? 'Exit Chord Training'
+    : '🎹 Chord Training';
+  paint();
+};
+function paint(){
+  if(chordMode){
+    q('paFeedback').textContent =
+      playedChord.size === chordNotes.length
+      ? '🔥 C Major complete!'
+      : 'C Major — Play C, E and G';
+  }else{
+    q('paFeedback').textContent = freePlay
+      ? '🎹 Free Play — Explore and enjoy!'
+      : pos===notes.length
       ? '🔥 Exercise complete!'
       : 'Next note: '+notes[pos];
+  }
 
   keyboard.querySelectorAll('button').forEach(b=>{
-    b.style.background =
-      !freePlay && b.dataset.note===notes[pos]
+    const n=b.dataset.note;
+    b.style.background = chordMode
+      ? playedChord.has(n)
+        ? '#65c466'
+        : chordNotes.includes(n)
+          ? '#ffb34d'
+          : b.dataset.black==='yes'?'#171717':'white'
+      : !freePlay && n===notes[pos]
         ? '#ffb34d'
-        : b.dataset.black==='yes'
-          ? '#171717'
-          : 'white';
+        : b.dataset.black==='yes'?'#171717':'white';
   });
 }
 
@@ -265,8 +291,21 @@ function addKey(n,f,black=false,left=0){
   duration: 350,
   easing: 'ease-out'
 });
-    try{await unlock();sound(f);}catch{}
-    if(freePlay)return;
+try{await unlock();sound(f);}catch{}
+
+if(chordMode){
+  if(chordNotes.includes(n)){
+    playedChord.add(n);
+    paint();
+  }else{
+    q('paFeedback').textContent =
+      'Try again — Play C, E and G';
+  }
+  return;
+}
+
+if(freePlay)return;
+  
     if(pos===notes.length)return;
     if(n===notes[pos]){
       pos++;
