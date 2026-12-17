@@ -123,11 +123,10 @@ await audio.resume();
 function sound(f,d=.35){
   const t = audio.currentTime;
   const isMetro = d <= .06;
-  const duration = isMetro ? d : 1.8;
+  const duration = isMetro ? d : 2.8;
   const harmonics = isMetro
     ? [1]
-    : [1, 0.65, 0.38, 0.20, 0.10, 0.05];
-
+    : [1, 0.48, 0.25, 0.12, 0.06, 0.025];
   harmonics.forEach((strength,i)=>{
     const o = audio.createOscillator();
     const g = audio.createGain();
