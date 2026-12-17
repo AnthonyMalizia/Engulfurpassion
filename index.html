@@ -7,15 +7,85 @@ const $=id=>document.getElementById(id),read=(k,d)=>{try{return JSON.parse(local
   <p>Whether you're a beginner or an experienced pianist, this is your space to grow, improve, and rediscover your passion for music.</p>
   <h3>Run your own race. Progress, not perfection.</h3>
 <div style="margin:15px 0;color:#ffba35;">
-  <p>🎵 The Ascending Resolve</p>
   <audio id="welcomeMusic" preload="none" loop></audio>
-  <button type="button" disabled>
-    ▶ Play Welcome Music
+  <button id="musicToggle" type="button" hidden
+    aria-label="Mute welcome music"
+    style="position:absolute;top:20px;right:20px;background:transparent;border:0;color:white;font-size:24px;cursor:pointer;">
+    🔊
   </button>
-  <p style="font-size:12px;">Soundtrack coming soon</p>
+  <p style="font-size:12px;">The Ascending Resolve — Coming Soon</p>
 </div>  <button onclick="document.getElementById('welcome-screen').remove()" style="background:#e65b24;color:white;padding:16px 25px;border:0;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">ENTER MY PRACTICE STUDIO</button>
 </div>
+<script>
+(() => {
+  const music = document.getElementById('welcomeMusic');
+  const toggle = document.getElementById('musicToggle');
+  const welcome = document.getElementById('welcome-screen');
 
+  if (!music || !toggle || !welcome) return;
+
+  let fade;
+  let leaving = false;
+
+  function fadeTo(target, done) {
+    clearInterval(fade);
+    fade = setInterval(() => {
+      const diff = target - music.volume;
+      if (Math.abs(diff) <= 0.02) {
+        music.volume = target;
+        clearInterval(fade);
+        if (done) done();
+      } else {
+        music.volume += Math.sign(diff) * 0.02;
+      }
+    }, 80);
+  }
+
+  async function startMusic() {
+    if (leaving || !music.getAttribute('src')) return;
+    if (!music.paused) return;
+    music.volume = 0;
+    try {
+      await music.play();
+      if (leaving) {
+        music.pause();
+        return;
+      }
+      fadeTo(0.35);
+    } catch {}
+  }
+
+  toggle.onclick = () => {
+    music.muted = !music.muted;
+    toggle.textContent = music.muted ? '🔇' : '🔊';
+    toggle.setAttribute('aria-label',
+      music.muted ? 'Unmute music' : 'Mute music');
+    startMusic();
+  };
+
+  const enter = welcome.querySelector('button[onclick]');
+
+  if (enter) {
+    enter.onclick = () => {
+      leaving = true;
+      document.body.appendChild(music);
+      welcome.remove();
+      fadeTo(0, () => {
+        music.pause();
+        music.remove();
+      });
+      setTimeout(() => music.pause(), 2000);
+    };
+  }
+
+  welcome.addEventListener('click', startMusic);
+
+  if (music.getAttribute('src')) {
+    toggle.hidden = false;
+    startMusic();
+  }
+})();
+</script>
 <script>
 (()=>{
 const academy=document.createElement('section');
