@@ -223,17 +223,69 @@ modeButton.onclick = () => {
     : '🎹 Switch to Free Play';
   paint();
 };
-  let chordMode = false;
+ let chordMode = false;
 let chordNotes = ['C','E','G'];
 let playedChord = new Set();
+let chordName = 'C Major';
+
+const chromatic = [
+  'C','C♯','D','D♯','E','F',
+  'F♯','G','G♯','A','A♯','B'
+];
 
 const chordButton = document.createElement('button');
 chordButton.textContent = '🎹 Chord Training';
-keyboard.before(chordButton);
+
+const chordSelect = document.createElement('select');
+chordSelect.setAttribute('aria-label','Choose a chord');
+chordSelect.hidden = true;
+
+chromatic.forEach((note,i)=>{
+  ['Major','Minor'].forEach(type=>{
+    const option = document.createElement('option');
+    option.value = i+':'+type;
+    option.textContent = note+' '+type;
+    chordSelect.append(option);
+  });
+});
+
+const hearChord = document.createElement('button');
+hearChord.textContent = '🔊 Hear Chord';
+hearChord.hidden = true;
+
+keyboard.before(chordButton,chordSelect,hearChord);
+
+function selectedChord(){
+  const [root,type] = chordSelect.value.split(':');
+  return [0,type==='Major'?4:3,7]
+    .map(interval=>Number(root)+interval);
+}
+
+chordSelect.onchange = () => {
+  chordName = chordSelect.selectedOptions[0].textContent;
+  chordNotes = selectedChord().map(i=>
+    chromatic[i%12]+(i>=12?'5':'')
+  );
+  playedChord.clear();
+  paint();
+};
+
+hearChord.onclick = async () => {
+  await unlock();
+  const pitches = selectedChord().map(i=>
+    261.6256*Math.pow(2,i/12)
+  );
+  await Promise.allSettled(
+    pitches.map(f=>sound(f))
+  );
+};
 
 chordButton.onclick = () => {
   chordMode = !chordMode;
   playedChord.clear();
+  chordSelect.hidden = !chordMode;
+  hearChord.hidden = !chordMode;
+  modeButton.hidden = chordMode;
   chordButton.textContent = chordMode
     ? 'Exit Chord Training'
     : '🎹 Chord Training';
@@ -243,8 +295,8 @@ function paint(){
   if(chordMode){
     q('paFeedback').textContent =
       playedChord.size === chordNotes.length
-      ? '🔥 C Major complete!'
-      : 'C Major — Play C, E and G';
+      ? '🔥 '+chordName+' complete!'
+: chordName+' — Play '+chordNotes.join(', ');
   }else{
     q('paFeedback').textContent = freePlay
       ? '🎹 Free Play — Explore and enjoy!'
@@ -299,7 +351,7 @@ if(chordMode){
     paint();
   }else{
     q('paFeedback').textContent =
-      'Try again — Play C, E and G';
+      'Try again — Play '+chordNotes.join(', ');
   }
   return;
 }
