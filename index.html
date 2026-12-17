@@ -160,19 +160,34 @@ const keyboard = q('paKeys');
 keyboard.style.cssText =
   'display:flex;position:relative;gap:0;height:140px;width:100%';
 
-function paint(){
-  q('paFeedback').textContent =
-    pos===notes.length
-    ? '🔥 Exercise complete!'
-    : 'Next note: '+notes[pos];
+let freePlay = false;
+
+const modeButton = document.createElement('button');
+modeButton.textContent = '🎹 Switch to Free Play';
+keyboard.before(modeButton);
+
+modeButton.onclick = () => {
+  freePlay = !freePlay;
+  modeButton.textContent = freePlay
+    ? '🎯 Return to Guided Practice'
+    : '🎹 Switch to Free Play';
+  paint();
+};
+  
+ function paint(){
+  q('paFeedback').textContent = freePlay
+    ? '🎹 Free Play — Explore and enjoy!'
+    : pos===notes.length
+      ? '🔥 Exercise complete!'
+      : 'Next note: '+notes[pos];
 
   keyboard.querySelectorAll('button').forEach(b=>{
     b.style.background =
-      b.dataset.note===notes[pos]
-      ? '#ffb34d'
-      : b.dataset.black==='yes'
-      ? '#171717'
-      : 'white';
+      !freePlay && b.dataset.note===notes[pos]
+        ? '#ffb34d'
+        : b.dataset.black==='yes'
+          ? '#171717'
+          : 'white';
   });
 }
 
@@ -188,6 +203,7 @@ function addKey(n,f,black=false,left=0){
 
   b.onclick=async()=>{
     try{await unlock();sound(f);}catch{}
+    if(freePlay)return;
     if(pos===notes.length)return;
     if(n===notes[pos]){
       pos++;
