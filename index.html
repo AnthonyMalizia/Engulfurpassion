@@ -253,19 +253,39 @@ const hearChord = document.createElement('button');
 hearChord.textContent = '🔊 Hear Chord';
 hearChord.hidden = true;
 
-keyboard.before(chordButton,chordSelect,hearChord);
+const inversionSelect = document.createElement('select');
+inversionSelect.setAttribute('aria-label','Chord inversion');
+inversionSelect.hidden = true;
+
+['Root Position','First Inversion','Second Inversion'].forEach((name,i)=>{
+  const option = document.createElement('option');
+  option.value = i;
+  option.textContent = name;
+  inversionSelect.append(option);
+});
+
+keyboard.before(chordButton,chordSelect,inversionSelect,hearChord);
 
 function selectedChord(){
   const [root,type] = chordSelect.value.split(':');
-  return [0,type==='Major'?4:3,7]
+  const pitches = [0,type==='Major'?4:3,7]
     .map(interval=>Number(root)+interval);
+
+  for(let i=0;i<Number(inversionSelect.value);i++){
+    pitches.push(pitches.shift()+12);
+  }
+
+return pitches.map(p=>pitches[2]>24?p-12:p);
 }
 
-chordSelect.onchange = () => {
-  chordName = chordSelect.selectedOptions[0].textContent;
+chordSelect.onchange = inversionSelect.onchange = () => {
+  chordName = chordSelect.selectedOptions[0].textContent
+    +' — '+inversionSelect.selectedOptions[0].textContent;
+
   chordNotes = selectedChord().map(i=>
-    chromatic[i%12]+(i>=12?'5':'')
+    chromatic[i%12]+(i===24?'6':i>=12?'5':'')
   );
+
   playedChord.clear();
   paint();
 };
@@ -284,7 +304,8 @@ chordButton.onclick = () => {
   chordMode = !chordMode;
   playedChord.clear();
   chordSelect.hidden = !chordMode;
-  hearChord.hidden = !chordMode;
+ inversionSelect.hidden = !chordMode;
+hearChord.hidden = !chordMode;
   modeButton.hidden = chordMode;
   chordButton.textContent = chordMode
     ? 'Exit Chord Training'
