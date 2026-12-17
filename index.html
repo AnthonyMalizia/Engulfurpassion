@@ -71,7 +71,32 @@ const $=id=>document.getElementById(id),read=(k,d)=>{try{return JSON.parse(local
   opacity: 0.65;
 }
 
-@keyframes risingEmbers {
+#welcome-screen h1 {
+  animation: cinematicReveal 3s ease-out both;
+}
+
+#welcome-screen h2 {
+  animation: cinematicReveal 2s ease-out 0.5s both;
+}
+
+#welcome-screen h3 {
+  animation: cinematicReveal 2s ease-out 1.5s both;
+}
+
+#welcome-screen > button {
+  animation: cinematicReveal 1.5s ease-out 2s both;
+  box-shadow: 0 0 30px #ff8800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #welcome-screen h1,
+  #welcome-screen h2,
+  #welcome-screen h3,
+  #welcome-screen > button {
+    animation: none;
+  }
+}
+  @keyframes risingEmbers {
   from { background-position: 0 0, 0 0; }
   to { background-position: 97px -274px, -173px -422px; }
 }
