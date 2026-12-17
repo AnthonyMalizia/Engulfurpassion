@@ -111,8 +111,9 @@ if(header)header.after(academy);
 else document.body.append(academy);
 const q=id=>document.getElementById(id);
 const notes=['C','D','E','F','G','F','E','D','C'];
-const names=['C','D','E','F','G'];
-const frequencies=[261.63,293.66,329.63,349.23,392];
+
+const names=['C','D','E','F','G','A','B','C5'];
+const frequencies=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 let pos=0,audio,timer=null;
 async function unlock(){
 audio=audio||new(window.AudioContext||window.webkitAudioContext)();
