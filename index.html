@@ -241,7 +241,7 @@ chordSelect.setAttribute('aria-label','Choose a chord');
 chordSelect.hidden = true;
 
 chromatic.forEach((note,i)=>{
-  ['Major','Minor'].forEach(type=>{
+  ['Major','Minor','Major 7','Minor 7','Dominant 7','Diminished 7','Half-Diminished 7'].forEach(type=>{
     const option = document.createElement('option');
     option.value = i+':'+type;
     option.textContent = note+' '+type;
@@ -257,28 +257,53 @@ const inversionSelect = document.createElement('select');
 inversionSelect.setAttribute('aria-label','Chord inversion');
 inversionSelect.hidden = true;
 
-['Root Position','First Inversion','Second Inversion'].forEach((name,i)=>{
+['Root Position','First Inversion','Second Inversion','Third Inversion'].forEach((name,i)=>{
   const option = document.createElement('option');
   option.value = i;
   option.textContent = name;
   inversionSelect.append(option);
 });
-
+inversionSelect.options[3].disabled = true;
 keyboard.before(chordButton,chordSelect,inversionSelect,hearChord);
 
 function selectedChord(){
   const [root,type] = chordSelect.value.split(':');
-  const pitches = [0,type==='Major'?4:3,7]
-    .map(interval=>Number(root)+interval);
 
-  for(let i=0;i<Number(inversionSelect.value);i++){
+  const formulas = {
+    'Major': [0,4,7],
+    'Minor': [0,3,7],
+    'Major 7': [0,4,7,11],
+    'Minor 7': [0,3,7,10],
+    'Dominant 7': [0,4,7,10],
+    'Diminished 7': [0,3,6,9],
+    'Half-Diminished 7': [0,3,6,10]
+  };
+
+  const pitches = formulas[type].map(
+    interval => Number(root)+interval
+  );
+
+  const inversion = Math.min(
+    Number(inversionSelect.value),
+    pitches.length-1
+  );
+
+  for(let i=0;i<inversion;i++){
     pitches.push(pitches.shift()+12);
   }
 
-return pitches.map(p=>pitches[2]>24?p-12:p);
+  return pitches.map(
+    p=>Math.max(...pitches)>24?p-12:p
+  );
 }
 
 chordSelect.onchange = inversionSelect.onchange = () => {
+  const isSeventh = chordSelect.value.endsWith('7');
+inversionSelect.options[3].disabled = !isSeventh;
+
+if(!isSeventh && inversionSelect.value === '3'){
+  inversionSelect.value = '0';
+}
   chordName = chordSelect.selectedOptions[0].textContent
     +' — '+inversionSelect.selectedOptions[0].textContent;
 
