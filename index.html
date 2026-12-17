@@ -249,7 +249,21 @@ chromatic.forEach((note,i)=>{
   });
 });
 
-const hearChord = document.createElement('button');
+const progressionButton = document.createElement('button');
+progressionButton.textContent = '🎹 Chord Progression Training';
+
+const progression = [
+  '0:Major',
+  '7:Major',
+  '9:Minor',
+  '5:Major'
+];
+
+let progressionIndex = 0;
+let progressionMode = false;
+
+keyboard.before(progressionButton);
+  const hearChord = document.createElement('button');
 hearChord.textContent = '🔊 Hear Chord';
 hearChord.hidden = true;
 
@@ -325,7 +339,34 @@ hearChord.onclick = async () => {
   );
 };
 
-chordButton.onclick = () => {
+function loadProgressionChord(){
+  chordSelect.value = progression[progressionIndex];
+  inversionSelect.value = '0';
+  chordSelect.onchange();
+}
+
+progressionButton.onclick = () => {
+  progressionMode = !progressionMode;
+
+  if(progressionMode){
+    if(!chordMode) chordButton.click();
+    progressionIndex = 0;
+    chordSelect.disabled = true;
+    inversionSelect.disabled = true;
+    progressionButton.textContent = 'Exit Progression Training';
+    loadProgressionChord();
+  }else{
+    chordSelect.disabled = false;
+    inversionSelect.disabled = false;
+    progressionButton.textContent = '🎹 Chord Progression Training';
+    if(chordMode) chordButton.click();
+  }
+};
+  chordButton.onclick = () => {
+    if(progressionMode && chordMode){
+  progressionButton.click();
+  return;
+}
   chordMode = !chordMode;
   playedChord.clear();
   chordSelect.hidden = !chordMode;
@@ -394,7 +435,15 @@ try{await unlock();sound(f);}catch{}
 if(chordMode){
   if(chordNotes.includes(n)){
     playedChord.add(n);
-    paint();
+    paint();if(progressionMode && playedChord.size === chordNotes.length){
+  progressionIndex++;
+  if(progressionIndex < progression.length){
+    loadProgressionChord();
+  }else{
+    progressionButton.click();
+    q('paFeedback').textContent = '🔥 Progression Complete!';
+  }
+}
   }else{
     q('paFeedback').textContent =
       'Try again — Play '+chordNotes.join(', ');
