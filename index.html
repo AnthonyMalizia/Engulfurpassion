@@ -228,7 +228,28 @@ addKey('G♯',415.30,true,62.5);
 addKey('A♯',466.16,true,75);
 
 paint();
-function stop(){
+const keyMap = {
+  a:'C', w:'C#', s:'D', e:'D#',
+  d:'E', f:'F', t:'F#', g:'G',
+  y:'G#', h:'A', u:'A#', j:'B', k:'C5'
+};
+
+document.addEventListener('keydown', e => {
+  if(e.repeat || e.ctrlKey || e.altKey || e.metaKey)return;
+  if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+  if(q('paLesson').hidden || !keyboard.getClientRects().length)return;
+
+  const note = keyMap[e.key.toLowerCase()];
+  if(!note)return;
+
+  const key = Array.from(keyboard.querySelectorAll('button'))
+    .find(b => b.dataset.note === note);
+
+  if(key){
+    e.preventDefault();
+    key.click();
+  }
+});function stop(){
 clearInterval(timer);
 timer=null;
 q('paMetro').textContent='Start metronome';
