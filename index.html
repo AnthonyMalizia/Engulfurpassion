@@ -1143,15 +1143,87 @@ try{music.currentTime=at;}catch{music.addEventListener('loadedmetadata',()=>{try
 document.body.append(music);welcome.remove();document.body.style.overflow=oldOverflow;
 const control=document.createElement('button');control.type='button';
 control.id='eupStudioMusic';control.style.cssText='position:fixed;right:14px;bottom:14px;z-index:2000;width:auto;max-width:calc(100vw - 28px);padding:10px 16px;border:1px solid #edb575;background:#20130ee8;color:#ffe6c3;border-radius:24px;font:600 13px Arial;box-shadow:0 2px 14px #0007;';
-function label(){control.textContent=music.paused||music.muted?'♪ Studio music: off':'♪ Studio music: on';control.setAttribute('aria-pressed',String(!music.paused&&!music.muted));}
-let fade=0;
-function soften(){if(iOS)return;cancelAnimationFrame(fade);const start=performance.now(),from=music.volume;function tick(now){const k=Math.min(1,(now-start)/1200);music.volume=from+(0.12-from)*k;if(k<1)fade=requestAnimationFrame(tick);}fade=requestAnimationFrame(tick);}
+let focus=false,enabled=!explicitMute,fade=0,revision=0,studioContext=null,studioGain=null;
+const level=iOS?1:.12;
+function label(){
+  control.textContent=!enabled?'♪ Studio music: off':focus?'♪ Resume studio music':music.paused?'♪ Studio music: off':'♪ Studio music: on';
+  control.setAttribute('aria-pressed',String(enabled&&!focus&&!music.paused));
+}
+if(iOS){try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  studioContext=new AC();
+  const source=studioContext.createMediaElementSource(music);
+  studioGain=studioContext.createGain();studioGain.gain.value=1;
+  source.connect(studioGain);studioGain.connect(studioContext.destination);
+  studioContext.resume().catch(()=>{});
+}catch{}}
+const volume=()=>studioGain?studioGain.gain.value:music.volume;
+function setVolume(v){if(studioGain)studioGain.gain.value=v;else music.volume=v;}
+function fadeTo(target,duration,stopAfter=false){
+  const my=++revision;cancelAnimationFrame(fade);
+  if(music.paused&&stopAfter){setVolume(0);label();return;}
+  const from=volume(),start=performance.now();
+  function tick(now){
+    if(my!==revision)return;
+    const t=Math.min(1,(now-start)/duration);
+    setVolume(from+(target-from)*smooth(t));
+    if(t<1)fade=requestAnimationFrame(tick);
+    else if(stopAfter){music.pause();label();}
+  }
+  fade=requestAnimationFrame(tick);
+}
+function resumeSoft(){
+  if(!enabled||focus)return;
+  music.muted=false;
+  if(studioContext)studioContext.resume().catch(()=>{});
+  if(music.paused){setVolume(0);music.play().catch(()=>{}).finally(label);}
+  fadeTo(level,1600);label();
+}
+function setFocus(next){
+  if(next===focus)return;
+  focus=next;
+  if(next){if(enabled)fadeTo(0,3000,true);}
+  else resumeSoft();
+  label();
+}
+function visible(id){const el=$(id);return !!el&&!el.hidden;}
+function running(id,word){return $(id)?.textContent.trim().startsWith(word);}
+function activePractice(){
+  return visible('paLesson')||visible('eupGuidePage')||
+    !!document.querySelector('main details[open]')||
+    (visible('practice')&&!$('start')?.disabled)||
+    running('metro','Stop')||running('paMetro','Stop')||running('eupMudStart','Stop');
+}
 music.loop=true;
-if(!music.paused&&!music.muted)soften();
-else if(!music.muted){music.volume=iOS?1:.12;music.play().catch(()=>{}).finally(label);}
-control.onclick=async()=>{if(!music.paused&&!music.muted){music.pause();}else{music.muted=false;music.volume=iOS?1:.12;try{await music.play();}catch{}}label();};
+if(enabled){if(!music.paused)fadeTo(level,1200);else resumeSoft();}
+else{music.pause();}
+control.onclick=()=>{
+  if(focus){focus=false;enabled=true;resumeSoft();}
+  else if(enabled&&!music.paused){enabled=false;fadeTo(0,1500,true);}
+  else{enabled=true;resumeSoft();}
+  label();
+};
+const main=document.querySelector('main');
+main?.addEventListener('click',e=>{
+  const button=e.target.closest('button,summary');
+  if(!button)return;
+  const id=button.id;
+  if(id==='save'||id==='eupResetPiece')return;
+  if(id==='paOpen'||id==='eupGuideClose'||id==='eupGuideNext'||id==='next'||id==='metro'||id==='paMetro'||id==='eupMudStart'||button.tagName==='SUMMARY'){
+    if(id==='metro'||id==='paMetro'||id==='eupMudStart'){
+      if(!button.textContent.trim().startsWith('Stop')){setFocus(true);return;}
+    }
+    setTimeout(()=>setFocus(activePractice()),0);
+  }else setFocus(true);
+},true);
+main?.addEventListener('change',e=>{
+  if(e.target.closest('#paLesson,#eupGuidePage,details'))setFocus(true);
+});
+main?.addEventListener('toggle',e=>{
+  if(e.target.tagName==='DETAILS')setFocus(activePractice());
+},true);
 music.addEventListener('play',label);music.addEventListener('pause',label);music.addEventListener('volumechange',label);
-document.body.append(control);label();document.querySelector('main')?.focus({preventScroll:true});
+document.body.append(control);label();main?.focus({preventScroll:true});
 }
 const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
 $('eupCinereplay').onclick=play;$('eupCineenter').onclick=enter;$('eupCinemute').onclick=()=>{if(mode==='playing'&&!music.muted){explicitMute=true;setSound(false);}else if(mode==='playing'){explicitMute=false;setSound(true);}else play();};
