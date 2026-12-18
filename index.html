@@ -92,7 +92,15 @@ async function sound(f,d=.35){
 
 const pianoCredit=document.createElement('small');
 pianoCredit.innerHTML='Salamander Grand Piano by Alexander Holm — <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank">CC BY 3.0</a>. MP3 samples via Tone.js; pitch adjusted during playback.';
-academy.append(pianoCredit);
+const creditsSection=document.createElement('section');
+creditsSection.id='eupCredits';
+const creditsDetails=document.createElement('details');
+const creditsTitle=document.createElement('summary');
+creditsTitle.textContent='Credits & Licenses';
+creditsDetails.append(creditsTitle,pianoCredit);
+creditsSection.append(creditsDetails);
+document.querySelector('main').append(creditsSection);
+window.addEventListener('load',()=>document.querySelector('main').append(creditsSection),{once:true});
 function backupSound(f,d=.35){
   const t = audio.currentTime;
   const isMetro = d <= .06;
@@ -748,8 +756,19 @@ if(document.hidden)stop();
     render();
   };
 
+  const resetDialog = document.createElement('dialog');
+  resetDialog.setAttribute('aria-labelledby','eupResetTitle');
+  resetDialog.style.cssText = 'box-sizing:border-box;width:min(420px,90vw);max-width:90vw;margin:auto;padding:24px;background:#191410;color:#fff;border:1px solid #a94a24;border-radius:16px;box-shadow:0 16px 60px #000a;text-align:center;';
+  resetDialog.innerHTML = `<style>#eupResetDialog::backdrop{background:rgba(0,0,0,.75)} #eupResetDialog button{width:auto;flex:1;margin:0;padding:12px;border-radius:8px;cursor:pointer;color:white} </style><div style="color:#ff7138;font-weight:bold;letter-spacing:1px">ENGULFURPASSION</div><h2 id="eupResetTitle" style="color:white;font-size:21px">Start a new composition?</h2><p>This will reset your current composition and practice progress.</p><div style="display:flex;gap:10px;margin-top:20px"><button type="button" id="eupResetCancel" style="background:#333" autofocus>Cancel</button><button type="button" id="eupResetAccept" style="background:#c44820">Start new piece</button></div>`;
+  resetDialog.id = 'eupResetDialog';
+  document.body.appendChild(resetDialog);
+  get('eupResetCancel').onclick = () => resetDialog.close();
   get('eupResetPiece').onclick = () => {
-    if (!confirm('Start over and erase this piece and its progress?')) return;
+    if (!data.name && !data.sections.length) { get('eupPieceName').focus(); return; }
+    if (!resetDialog.open) resetDialog.showModal();
+  };
+  get('eupResetAccept').onclick = () => {
+    resetDialog.close();
     data = {name:'', sections:[]};
     get('eupPieceName').value = '';
     get('eupSectionName').value = '';
