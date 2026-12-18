@@ -179,7 +179,45 @@ const progressions = [
   ['2:Minor','7:Dominant 7','0:Major 7'],
   ['0:Major 7','9:Minor 7','2:Minor 7','7:Dominant 7','0:Major 7']
 ];
+const majorKeys=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const keySelect=document.createElement('select');
+keySelect.id='paProgressionKey';
+keySelect.setAttribute('aria-label','Progression key');
+majorKeys.forEach((name,i)=>{
+  const option=document.createElement('option');
+  option.value=String(i);
+  option.textContent=name+' Major';
+  keySelect.append(option);
+});
+const keyLabel=document.createElement('label');
+keyLabel.htmlFor=keySelect.id;
+keyLabel.textContent='Choose a progression key';
+keyLabel.hidden=true;
+keySelect.hidden=true;
+let progressionKey=0;
 let progression=progressions[0];
+function transposeProgression(){
+  progression=progressions[trainingLevel].map(value=>{
+    const [interval,type]=value.split(':');
+    return (Number(interval)+progressionKey)%12+':'+type;
+  });
+}
+function progressionChordName(value,index){
+  const [root,type]=value.split(':');
+  const [interval]=progressions[trainingLevel][index].split(':');
+  const scale=[0,2,4,5,7,9,11],letters='CDEFGAB';
+  const degree=scale.indexOf(Number(interval));
+  const letter=letters[(letters.indexOf(majorKeys[progressionKey][0])+degree)%7];
+  const natural={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[letter];
+  const offset=(Number(root)-natural+12)%12;
+  return letter+(offset===1?'♯':offset===11?'♭':offset===2?'𝄪':offset===10?'𝄫':'')+' '+type;
+}
+keySelect.onchange=()=>{
+  progressionKey=Number(keySelect.value);
+  transposeProgression();
+  progressionIndex=0;
+  if(progressionMode)loadProgressionChord();
+};
 
 let progressionIndex = 0;
 let progressionMode = false;
@@ -188,7 +226,7 @@ const progressionStatus=document.createElement('div');
 progressionStatus.hidden=true;
 progressionStatus.setAttribute('aria-live','polite');
 progressionStatus.style.cssText='padding:12px;border:1px solid #b66435;border-radius:10px;background:#2c2019;margin:8px 0;color:#ffdfbf;line-height:1.5';
-keyboard.before(progressionButton,progressionStatus);
+keyboard.before(progressionButton,keyLabel,keySelect,progressionStatus);
   const hearChord = document.createElement('button');
 hearChord.textContent = '🔊 Hear Chord';
 hearChord.hidden = true;
@@ -244,7 +282,7 @@ inversionSelect.options[3].disabled = !isSeventh;
 if(!isSeventh && inversionSelect.value === '3'){
   inversionSelect.value = '0';
 }
-  chordName = chordSelect.selectedOptions[0].textContent
+  chordName = (progressionMode?progressionChordName(chordSelect.value,progressionIndex):chordSelect.selectedOptions[0].textContent)
     +' — '+inversionSelect.selectedOptions[0].textContent;
 
   chordNotes = selectedChord().map(i=>
@@ -269,25 +307,29 @@ function loadProgressionChord(){
   chordSelect.value = progression[progressionIndex];
   inversionSelect.value = '0';
   chordSelect.onchange();
-  const names=progression.map(value=>{
-    const [root,type]=value.split(':');
-    return chromatic[Number(root)]+' '+type;
-  });
+  const names=progression.map(progressionChordName);
   progressionStatus.hidden=false;
-  progressionStatus.textContent='Chord '+(progressionIndex+1)+' of '+progression.length+' — '+names[progressionIndex]+'. Progression: '+names.join(' → ')+'. Play each highlighted note to advance.';
+  progressionStatus.textContent=majorKeys[progressionKey]+' Major • Chord '+(progressionIndex+1)+' of '+progression.length+' — '+names[progressionIndex]+'. Progression: '+names.join(' → ')+'. Play each highlighted note to advance.';
 }
 
 progressionButton.onclick = () => {
   progressionMode = !progressionMode;
 
   if(progressionMode){
-    if(!chordMode) chordButton.click();
     progressionIndex = 0;
+    transposeProgression();
+    if(!chordMode){chordSelect.value=progression[0];chordButton.click();}
+    keySelect.hidden=false;
+    keyLabel.hidden=false;
     chordSelect.disabled = true;
     inversionSelect.disabled = true;
+    chordSelect.hidden=true;
+    inversionSelect.hidden=true;
     progressionButton.textContent = 'Exit Progression Training';
     loadProgressionChord();
   }else{
+    keySelect.hidden=true;
+    keyLabel.hidden=true;
     chordSelect.disabled = false;
     inversionSelect.disabled = false;
     progressionButton.textContent = '🎹 Chord Progression Training';
@@ -364,7 +406,7 @@ function addKey(n,f,black=false,left=0){
   duration: 350,
   easing: 'ease-out'
 });
-try{await unlock();sound(f);}catch{}
+unlock().then(()=>sound(f)).catch(()=>{});
 
 if(chordMode){
   if(chordNotes.includes(n)){
@@ -377,7 +419,7 @@ if(chordMode){
     progressionButton.click();
     q('paFeedback').textContent = '🔥 Progression Complete!';
     progressionStatus.hidden=false;
-    progressionStatus.textContent='🔥 Progression complete! All '+progression.length+' chords mastered. Select Chord Progression Training to practice again.';
+    progressionStatus.textContent='🔥 '+majorKeys[progressionKey]+' Major progression complete! All '+progression.length+' chords mastered. Select Chord Progression Training to practice again.';
   }
 }
   }else{
@@ -474,7 +516,7 @@ document.addEventListener('eupTrainingLevel',e=>{
   q('paLevelLabel').textContent=exercise.name;
   q('paPattern').textContent=notes.join(' ');
   q('paFingering').textContent='Right hand: '+exercise.fingers;
-  progression=progressions[trainingLevel]; progressionIndex=0;
+  transposeProgression(); progressionIndex=0;
   if(progressionMode)loadProgressionChord(); else {progressionStatus.hidden=true;paint();}
 });
 q('paBpm').oninput=()=>{
