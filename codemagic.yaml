@@ -15,10 +15,10 @@ workflows:
         script: |
           set -euo pipefail
           cd "$CM_BUILD_DIR"
-          unzip -tq EngulfUrPassion_iOS_Source_LargePiano.zip
+          unzip -tq EngulfUrPassion_iOS_Source_cinematic.zip
           mkdir -p ios-build
           
-          unzip -q EngulfUrPassion_iOS_Source_LargePiano.zip -d ios-build
+          unzip -q EngulfUrPassion_iOS_Source_cinematic.zip -d ios-build
           test -f ios-build/project.yml
           test -f ios-build/EngulfUrPassion/EngulfUrPassionApp.swift
           test -f ios-build/EngulfUrPassion/Resources/studio.html
