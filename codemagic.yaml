@@ -59,3 +59,10 @@ workflows:
       - ios-build/build/ios/ipa/*.ipa
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+    integrations:
+      app_store_connect: EngulfUrPassion
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
