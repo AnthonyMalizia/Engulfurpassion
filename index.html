@@ -11,7 +11,8 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#050303;color:var(--cream);overflow:hidden}
 body{font:16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .stage{position:relative;width:100%;height:100%;height:100dvh;min-height:240px;display:grid;place-items:center;overflow:hidden;background:#050303}
-.video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#050303;transition:opacity 1.1s ease}
+.stage.wide{background:#050303 url(entrance-wide-poster.jpg) center/cover no-repeat}.stage.wide:before{content:"";position:absolute;inset:0;background:#05030399;backdrop-filter:blur(28px)}.video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#050303;transition:opacity 1.1s ease}
+@media (min-aspect-ratio: 3/2){.stage.wide .video{object-fit:cover}}
 .start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(0deg,#07030222,#07030266);padding:24px}
 .start[hidden],.offer[hidden]{display:none}
 button,a{font:inherit}
@@ -35,7 +36,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
 </head>
 <body>
 <main class="stage">
-  <video id="entrance" class="video" playsinline preload="auto" poster="entrance-poster.jpg" src="entrance-preview.mp4"></video>
+  <video id="entrance" class="video" playsinline preload="auto" ></video>
   <div class="start" id="start" hidden><div><button class="play" id="play">PLAY ENTRANCE</button><div class="guide">Enjoy with sound</div></div></div>
   <button id="audio" class="audio" hidden aria-label="Mute music">Sound on</button>
   <section id="offer" class="offer" hidden aria-label="Download EngulfUrPassion">
@@ -50,15 +51,22 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
   </section>
 </main>
 <script>
-const v=document.getElementById('entrance'),start=document.getElementById('start'),offer=document.getElementById('offer'),audio=document.getElementById('audio'),play=document.getElementById('play');
-function reveal(){start.hidden=true;audio.hidden=true;v.style.opacity=0;offer.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>offer.classList.add('show')))}
-async function begin(){offer.classList.remove('show');offer.hidden=true;v.style.opacity=1;v.currentTime=0;v.muted=false;audio.textContent='Sound on';audio.setAttribute('aria-label','Mute music');try{await v.play();start.hidden=true;audio.hidden=false}catch(e){start.hidden=false;audio.hidden=true}}
+const v=document.getElementById('entrance'),start=document.getElementById('start'),offer=document.getElementById('offer'),audio=document.getElementById('audio'),play=document.getElementById('play'),stage=document.querySelector('.stage');
+const orientation=window.matchMedia('(orientation: landscape)');
+const media={wide:{src:'entrance-wide.mp4',poster:'entrance-wide-poster.jpg'},portrait:{src:'entrance-preview.mp4',poster:'entrance-poster.jpg'}};
+let mode='',resumeAt=0,switching=false,finished=false;
+function setSource(next){mode=next;stage.classList.toggle('wide',next==='wide');v.poster=media[next].poster;v.src=media[next].src;}
+function reveal(){finished=true;start.hidden=true;audio.hidden=true;v.style.opacity=0;offer.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>offer.classList.add('show')))}
+function soundLabel(){audio.textContent=v.muted?'Sound off':'Sound on';audio.setAttribute('aria-label',v.muted?'Unmute music':'Mute music')}
+async function begin(reset=true){if(switching)return;finished=false;offer.classList.remove('show');offer.hidden=true;v.style.opacity=1;if(reset){resumeAt=0;v.muted=false;}soundLabel();if(resumeAt>0){try{v.currentTime=resumeAt}catch(e){}}else{try{v.currentTime=0}catch(e){}}try{await v.play();start.hidden=true;audio.hidden=false}catch(e){start.hidden=false;audio.hidden=true}}
+async function rotate(){const next=orientation.matches?'wide':'portrait';if(next===mode||switching)return;if(finished){setSource(next);return}switching=true;const wasPlaying=!v.paused;resumeAt=Number.isFinite(v.currentTime)?v.currentTime:0;const muted=v.muted;v.pause();setSource(next);v.muted=muted;try{await new Promise((resolve,reject)=>{let timer=setTimeout(reject,8000);v.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve()},{once:true});v.addEventListener('error',()=>{clearTimeout(timer);reject()},{once:true})});v.currentTime=Math.min(resumeAt,Math.max(0,v.duration-.1));if(wasPlaying){await v.play();start.hidden=true;audio.hidden=false;}else{start.hidden=false;audio.hidden=true;}}catch(e){start.hidden=false;audio.hidden=true;}finally{switching=false}}
 v.addEventListener('ended',reveal);
-play.addEventListener('click',begin);
-document.getElementById('replay').addEventListener('click',begin);
-audio.addEventListener('click',()=>{v.muted=!v.muted;audio.textContent=v.muted?'Sound off':'Sound on';audio.setAttribute('aria-label',v.muted?'Unmute music':'Mute music')});
-v.addEventListener('error',()=>{reveal()});
-begin();
+play.addEventListener('click',()=>begin(false));
+document.getElementById('replay').addEventListener('click',()=>begin(true));
+audio.addEventListener('click',()=>{v.muted=!v.muted;soundLabel()});
+v.addEventListener('error',()=>{if(!switching)reveal()});
+orientation.addEventListener('change',rotate);
+setSource(orientation.matches?'wide':'portrait');begin(true);
 </script>
 </body>
 </html>
