@@ -20,6 +20,12 @@ button,a{font:inherit}
 .play:before{content:"▶";font-size:13px}
 .guide{color:#f5dcc2;text-shadow:0 2px 8px #000;text-align:center;font-size:13px;margin-top:12px}
 .audio{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));right:18px;z-index:2;border:1px solid #fff4;border-radius:100px;color:#e9d7bd;background:#120805ba;cursor:pointer;padding:8px 13px;font-size:12px;backdrop-filter:blur(6px)}
+.quick-buy{position:absolute;top:max(20px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));z-index:3;display:inline-flex;align-items:center;justify-content:center;padding:13px 22px;min-height:48px;border-radius:4px;text-decoration:none;font-weight:750;letter-spacing:.025em;background:linear-gradient(135deg,#ffe4ac,#d48b41);color:#211006;border:1px solid #ffdb98;box-shadow:0 5px 28px #170701aa;animation:buy-in .55s ease-out both}
+.quick-buy[hidden]{display:none}
+.quick-buy:hover{filter:brightness(1.12)}
+@keyframes buy-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:600px) and (orientation:portrait){.quick-buy{top:max(14px,env(safe-area-inset-top));right:50%;transform:translateX(50%);padding:11px 20px;min-height:44px;white-space:nowrap;animation:buy-mobile .55s ease-out both}@keyframes buy-mobile{from{opacity:0;transform:translate(50%,-8px)}to{opacity:1;transform:translate(50%,0)}}}
+@media(prefers-reduced-motion:reduce){.quick-buy{animation:none}}
 .offer{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;opacity:0;transition:opacity 1.4s ease;background:radial-gradient(ellipse at 50% 95%,#2f1609 0%,#070402 57%)}
 .offer.show{opacity:1}.offer-inner{width:min(100%,620px);padding:26px 10px}
 .brand{font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,5.6vw,50px);line-height:1.14;letter-spacing:.015em;margin:0;text-shadow:0 0 34px #d983352c;font-weight:700;color:#f6ce91}
@@ -39,6 +45,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
   <video id="entrance" class="video" playsinline preload="auto" ></video>
   <div class="start" id="start" hidden><div><button class="play" id="play">PLAY ENTRANCE</button><div class="guide">Enjoy with sound</div></div></div>
   <button id="audio" class="audio" hidden aria-label="Mute music">Sound on</button>
+  <a class="quick-buy" id="quickBuy" href="https://apps.apple.com/us/app/id6849307806" hidden aria-label="Buy now on the App Store for $4.99">Buy Now — $4.99</a>
   <section id="offer" class="offer" hidden aria-label="Download EngulfUrPassion">
     <div class="offer-inner">
       <h1 class="brand">ENGULFURPASSION</h1>
@@ -51,15 +58,18 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
   </section>
 </main>
 <script>
-const v=document.getElementById('entrance'),start=document.getElementById('start'),offer=document.getElementById('offer'),audio=document.getElementById('audio'),play=document.getElementById('play'),stage=document.querySelector('.stage');
+const v=document.getElementById('entrance'),start=document.getElementById('start'),offer=document.getElementById('offer'),audio=document.getElementById('audio'),play=document.getElementById('play'),stage=document.querySelector('.stage'),quickBuy=document.getElementById('quickBuy');
 const orientation=window.matchMedia('(orientation: landscape)');
 const media={wide:{src:'entrance-wide.mp4',poster:'entrance-wide-poster.jpg'},portrait:{src:'entrance-preview.mp4',poster:'entrance-poster.jpg'}};
 let mode='',resumeAt=0,switching=false,finished=false;
 function setSource(next){mode=next;stage.classList.toggle('wide',next==='wide');v.poster=media[next].poster;v.src=media[next].src;}
-function reveal(){finished=true;start.hidden=true;audio.hidden=true;v.style.opacity=0;offer.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>offer.classList.add('show')))}
+function syncBuy(){quickBuy.hidden=finished||((switching?resumeAt:v.currentTime)<13);}
+function reveal(){finished=true;quickBuy.hidden=true;start.hidden=true;audio.hidden=true;v.style.opacity=0;offer.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>offer.classList.add('show')))}
 function soundLabel(){audio.textContent=v.muted?'Sound off':'Sound on';audio.setAttribute('aria-label',v.muted?'Unmute music':'Mute music')}
-async function begin(reset=true){if(switching)return;finished=false;offer.classList.remove('show');offer.hidden=true;v.style.opacity=1;if(reset){resumeAt=0;v.muted=false;}soundLabel();if(resumeAt>0){try{v.currentTime=resumeAt}catch(e){}}else{try{v.currentTime=0}catch(e){}}try{await v.play();start.hidden=true;audio.hidden=false}catch(e){start.hidden=false;audio.hidden=true}}
+async function begin(reset=true){if(switching)return;finished=false;offer.classList.remove('show');offer.hidden=true;v.style.opacity=1;if(reset){resumeAt=0;v.muted=false;quickBuy.hidden=true;}soundLabel();if(resumeAt>0){try{v.currentTime=resumeAt}catch(e){}}else{try{v.currentTime=0}catch(e){}}try{await v.play();start.hidden=true;audio.hidden=false}catch(e){start.hidden=false;audio.hidden=true}}
 async function rotate(){const next=orientation.matches?'wide':'portrait';if(next===mode||switching)return;if(finished){setSource(next);return}switching=true;const wasPlaying=!v.paused;resumeAt=Number.isFinite(v.currentTime)?v.currentTime:0;const muted=v.muted;v.pause();setSource(next);v.muted=muted;try{await new Promise((resolve,reject)=>{let timer=setTimeout(reject,8000);v.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve()},{once:true});v.addEventListener('error',()=>{clearTimeout(timer);reject()},{once:true})});v.currentTime=Math.min(resumeAt,Math.max(0,v.duration-.1));if(wasPlaying){await v.play();start.hidden=true;audio.hidden=false;}else{start.hidden=false;audio.hidden=true;}}catch(e){start.hidden=false;audio.hidden=true;}finally{switching=false}}
+v.addEventListener('timeupdate',syncBuy);
+v.addEventListener('playing',syncBuy);
 v.addEventListener('ended',reveal);
 play.addEventListener('click',()=>begin(false));
 document.getElementById('replay').addEventListener('click',()=>begin(true));
