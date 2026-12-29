@@ -60,7 +60,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
 <script>
 const v=document.getElementById('entrance'),start=document.getElementById('start'),offer=document.getElementById('offer'),audio=document.getElementById('audio'),play=document.getElementById('play'),stage=document.querySelector('.stage'),quickBuy=document.getElementById('quickBuy');
 const orientation=window.matchMedia('(orientation: landscape)');
-const media={wide:{src:'entrance-wide.mp4',poster:'entrance-wide-poster.jpg'},portrait:{src:'entrance-preview.mp4',poster:'entrance-poster.jpg'}};
+const media={wide:{src:'entrance-wide.mp4?v=19ecfc4',poster:'entrance-wide-poster.jpg'},portrait:{src:'entrance-preview.mp4',poster:'entrance-poster.jpg'}};
 let mode='',resumeAt=0,switching=false,finished=false;
 function setSource(next){mode=next;stage.classList.toggle('wide',next==='wide');v.poster=media[next].poster;v.src=media[next].src;}
 function syncBuy(){quickBuy.hidden=finished||((switching?resumeAt:v.currentTime)<13);}
